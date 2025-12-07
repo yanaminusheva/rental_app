@@ -1,0 +1,6 @@
+body { background-color: #f8f9fa; }
+h1 { margin-bottom: 20px; }
+ul { list-style-type: none; padding: 0; }
+ul li { margin: 5px 0; }
+#formsContainer { margin-top: 20px; }
+.border-box { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; border-radius: 5px; }

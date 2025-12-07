@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Просроченные аренды</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+<div class="container">
+  <h2>Просроченные аренды</h2>
+  <table class="table table-bordered mt-3" id="overdueTable">
+    <thead>
+      <tr>
+        <th>ID аренды</th>
+        <th>Клиент</th>
+        <th>Телефон / Email</th>
+        <th>Equipment ID</th>
+        <th>Инв. номер</th>
+        <th>Плановая дата возврата</th>
+        <th>Дней просрочки</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p><a href="/">Назад</a></p>
+</div>
+
+<script>
+async function loadOverdue() {
+  const res = await fetch('/api/overdue');
+  const rows = await res.json();
+  const tbody = document.querySelector('#overdueTable tbody');
+  tbody.innerHTML = '';
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center">Нет просрочек</td></tr>';
+    return;
+  }
+  rows.forEach(r => {
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td>${r.rental_id}</td>
+        <td>${r.full_name || '-'}</td>
+        <td>${r.phone_or_email || '-'}</td>
+        <td>${r.equipment_id}</td>
+        <td>${r.inventory_number || '-'}</td>
+        <td>${r.planned_return_date}</td>
+        <td>${Math.max(0, Math.floor(r.days_overdue))}</td>
+      </tr>
+    `);
+  });
+}
+
+loadOverdue();
+</script>
+</body>
+</html>

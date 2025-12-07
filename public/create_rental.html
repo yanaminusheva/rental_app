@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Создать аренду</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+<div class="container">
+  <h2>Создать аренду</h2>
+
+  <!-- Выбираем клиента -->
+  <div class="mb-3">
+    <label>Клиент</label>
+    <select id="clientSelect" class="form-select"></select>
+  </div>
+
+  <form id="rentalForm">
+    <div class="mb-3">
+      <label>Дата аренды</label>
+      <input type="date" name="rent_date" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+      <label>Плановая дата возврата</label>
+      <input type="date" name="planned_return_date" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+      <label>Оборудование</label>
+      <select id="equipmentSelect" class="form-select" multiple required></select>
+      <small>Выбирай несколько, удерживая Ctrl</small>
+    </div>
+
+    <button class="btn btn-primary">Создать аренду</button>
+  </form>
+
+  <div id="msg" class="mt-3"></div>
+  <p><a href="/">Назад</a></p>
+</div>
+
+<script>
+async function loadClients() {
+  const res = await fetch('/api/clients');
+  const clients = await res.json();
+  const sel = document.getElementById('clientSelect');
+  sel.innerHTML = '';
+  clients.forEach(c => {
+    sel.insertAdjacentHTML('beforeend', `<option value="${c.id}">${c.full_name} (${c.contract_number || '-'})</option>`);
+  });
+}
+
+async function loadEquipment() {
+  const res = await fetch('/api/equipment');
+  const eqs = await res.json();
+  const sel = document.getElementById('equipmentSelect');
+  sel.innerHTML = '';
+  eqs.filter(e => e.status === 'available').forEach(e => {
+    sel.insertAdjacentHTML('beforeend', `<option value="${e.id}">${e.model || e.inventory_number}</option>`);
+  });
+}
+
+document.getElementById('rentalForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const client_id = document.getElementById('clientSelect').value;
+  const fd = new FormData(e.target);
+  const items = [...document.getElementById('equipmentSelect').selectedOptions].map(opt => ({
+    equipment_id: Number(opt.value)
+  }));
+  const body = {
+    client_id: Number(client_id),
+    rent_date: fd.get('rent_date'),
+    planned_return_date: fd.get('planned_return_date'),
+    items
+  };
+  const res = await fetch('/api/rentals', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  const j = await res.json();
+  document.getElementById('msg').innerText = j.error ? 'Ошибка: ' + j.error : 'Аренда создана (ID=' + j.rental_id + ')';
+  e.target.reset();
+  await loadEquipment();
+};
+
+loadClients();
+loadEquipment();
+</script>
+</body>
+</html>

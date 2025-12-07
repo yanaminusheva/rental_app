@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Возврат</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+
+<div class="container">
+  <h2>Оформить возврат</h2>
+
+  <div class="mb-3">
+    <label>Id аренды</label>
+    <input class="form-control" id="rentalId">
+  </div>
+
+  <button class="btn btn-secondary" id="loadBtn">Загрузить позиции</button>
+
+  <form id="returnForm" class="mt-3" style="display:none;">
+    <div id="itemsContainer"></div>
+
+    <div class="mb-3">
+      <label>Фактическая дата возврата</label>
+      <input type="date" class="form-control" id="actualReturnDate">
+    </div>
+
+    <button class="btn btn-primary">Подтвердить возврат</button>
+  </form>
+
+  <div id="msg" class="mt-3"></div>
+  <p><a href="/">Назад</a></p>
+</div>
+
+<script>
+// Загружаем позиции аренды
+document.getElementById('loadBtn').onclick = async () => {
+  const rentalId = document.getElementById('rentalId').value.trim();
+  if (!rentalId) return alert("Введите id аренды");
+
+  const res = await fetch(`/api/rentals/${rentalId}`);
+  const data = await res.json();
+
+  if (data.error) {
+    document.getElementById('msg').innerText = "Ошибка: " + data.error;
+    return;
+  }
+
+  // Форма отображается
+  document.getElementById('returnForm').style.display = 'block';
+
+  // Создаём поля для каждого equipment item
+  const cont = document.getElementById('itemsContainer');
+  cont.innerHTML = "";
+
+  data.items.forEach(item => {
+    cont.insertAdjacentHTML("beforeend", `
+      <div class="border rounded p-3 mb-3">
+        <p><b>Equipment ID:</b> ${item.equipment_id}</p>
+        
+        <label>Состояние при возврате:</label>
+        <input class="form-control mb-2" id="cond_${item.equipment_id}" placeholder="Например: Хорошее">
+
+        <label>Штраф (если есть):</label>
+        <input class="form-control" type="number" id="fee_${item.equipment_id}" value="0">
+      </div>
+    `);
+  });
+};
+
+// Отправляем возврат
+document.getElementById('returnForm').onsubmit = async (e) => {
+  e.preventDefault();
+
+  const rental_id = Number(document.getElementById('rentalId').value);
+  const actual_return_date =
+    document.getElementById('actualReturnDate').value ||
+    new Date().toISOString().slice(0,10);
+
+  const itemBlocks = document.querySelectorAll('#itemsContainer > div');
+
+  const returned_items = [...itemBlocks].map(block => {
+    const text = block.querySelector("p").innerText;
+    const equipment_id = Number(text.replace("Equipment ID:", "").trim());
+
+    return {
+      equipment_id,
+      condition_on_return: document.getElementById(`cond_${equipment_id}`).value || "Хорошее",
+      damage_fee: Number(document.getElementById(`fee_${equipment_id}`).value) || 0
+    };
+  });
+
+  const res = await fetch('/api/return', {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ rental_id, returned_items, actual_return_date })
+  });
+
+  const j = await res.json();
+  document.getElementById('msg').innerText = j.error ? "Ошибка: " + j.error : "Возврат оформлен";
+};
+</script>
+
+</body>
+</html>
